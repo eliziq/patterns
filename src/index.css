@@ -1,0 +1,47 @@
+:root {
+  --bg: #121214;
+  --panel: #1c1c1e;
+  --border: #2e2e33;
+  --hover: #2a2a2f;
+  --text: #e8e8ea;
+  --muted: #9a9aa2;
+  --accent: #4f7cff;
+  --danger: #ff6b6b;
+
+  color-scheme: dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.empty {
+  margin: auto;
+  color: var(--muted);
+}
