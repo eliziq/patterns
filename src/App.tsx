@@ -1,3 +1,31 @@
+import { useState } from 'react'
+import { PatternCanvas } from './features/canvas/PatternCanvas'
+import { NewProjectDialog } from './features/projects/NewProjectDialog'
+import { StatusBar } from './features/toolbar/StatusBar'
+import { TopBar } from './features/toolbar/TopBar'
+import { useEditor } from './state/editorStore'
+
 export default function App() {
-  return <h1>Patterns</h1>
+  const hasPattern = useEditor((s) => s.pattern !== null)
+  const newProject = useEditor((s) => s.newProject)
+  const [dialogOpen, setDialogOpen] = useState(false)
+
+  return (
+    <div className="app">
+      <TopBar onNew={() => setDialogOpen(true)} />
+      <main className="main">
+        {hasPattern ? <PatternCanvas /> : <p className="empty">Create a pattern to start</p>}
+      </main>
+      <StatusBar />
+      {(dialogOpen || !hasPattern) && (
+        <NewProjectDialog
+          onCreate={(input) => {
+            newProject(input)
+            setDialogOpen(false)
+          }}
+          onCancel={hasPattern ? () => setDialogOpen(false) : undefined}
+        />
+      )}
+    </div>
+  )
 }
