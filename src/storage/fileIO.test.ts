@@ -33,15 +33,11 @@ describe('downloadPattern', () => {
     URL.createObjectURL = create as typeof URL.createObjectURL
     URL.revokeObjectURL = revoke
 
-    let anchor: HTMLAnchorElement | undefined
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
-      this: HTMLAnchorElement,
-    ) {
-      anchor = this
-    })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
 
     downloadPattern(p)
 
+    const anchor = click.mock.contexts[0] as HTMLAnchorElement | undefined
     expect(anchor).toBeDefined()
     expect(anchor!.download).toBe('big-heart.pattern.json')
     expect(anchor!.getAttribute('href')).toBe('blob:test')
