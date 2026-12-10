@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { fitView, screenToCell, zoomAt, MIN_SCALE, MAX_SCALE, RULER } from './viewport'
+import {
+  fitView,
+  screenToCell,
+  screenToCellRaw,
+  zoomAt,
+  MIN_SCALE,
+  MAX_SCALE,
+  RULER,
+} from './viewport'
 
 describe('fitView', () => {
   it('fits grid into area and centers it', () => {
@@ -21,6 +29,10 @@ describe('screenToCell', () => {
   it('maps screen point to cell', () => {
     expect(screenToCell(view, 50, 30, 5, 5)).toEqual({ x: 0, y: 0 })
     expect(screenToCell(view, 79, 59, 5, 5)).toEqual({ x: 2, y: 2 })
+  })
+
+  it('raw version keeps cells outside grid', () => {
+    expect(screenToCellRaw(view, 40, 30)).toEqual({ x: -1, y: 0 })
   })
 
   it('returns null outside grid', () => {

@@ -23,6 +23,14 @@ export function fitView(cols: number, rows: number, width: number, height: numbe
   }
 }
 
+/** Cell under a screen point, may be outside the grid. */
+export function screenToCellRaw(view: View, sx: number, sy: number): { x: number; y: number } {
+  return {
+    x: Math.floor((sx - view.offsetX) / view.scale),
+    y: Math.floor((sy - view.offsetY) / view.scale),
+  }
+}
+
 export function screenToCell(
   view: View,
   sx: number,
@@ -30,8 +38,7 @@ export function screenToCell(
   cols: number,
   rows: number,
 ): { x: number; y: number } | null {
-  const x = Math.floor((sx - view.offsetX) / view.scale)
-  const y = Math.floor((sy - view.offsetY) / view.scale)
+  const { x, y } = screenToCellRaw(view, sx, sy)
   return x >= 0 && y >= 0 && x < cols && y < rows ? { x, y } : null
 }
 

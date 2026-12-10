@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { fitView, panBy, screenToCell, zoomAt } from '../../core/viewport'
+import { fitView, panBy, screenToCell, screenToCellRaw, zoomAt } from '../../core/viewport'
 import { useEditor } from '../../state/editorStore'
 import { drawPattern } from './draw'
 import styles from './PatternCanvas.module.css'
@@ -13,12 +13,18 @@ export function PatternCanvas() {
   const [spaceDown, setSpaceDown] = useState(false)
   const [panning, setPanning] = useState(false)
   const lastPoint = useRef<{ x: number; y: number } | null>(null)
+  const painting = useRef(false)
 
   const pattern = useEditor((s) => s.pattern)
   const view = useEditor((s) => s.view)
   const hover = useEditor((s) => s.hover)
   const setView = useEditor((s) => s.setView)
   const setHover = useEditor((s) => s.setHover)
+  const tool = useEditor((s) => s.tool)
+  const beginStroke = useEditor((s) => s.beginStroke)
+  const moveStroke = useEditor((s) => s.moveStroke)
+  const endStroke = useEditor((s) => s.endStroke)
+  const fillAt = useEditor((s) => s.fillAt)
 
   // track container size
   useEffect(() => {
@@ -59,18 +65,25 @@ export function PatternCanvas() {
       e.preventDefault()
       const v = useEditor.getState().view
       if (!v) return
+      const rect = canvas.getBoundingClientRect()
+      const px = e.clientX - rect.left
+      const py = e.clientY - rect.top
+      let next = v
       if (e.ctrlKey || e.metaKey) {
-        const rect = canvas.getBoundingClientRect()
-        setView(zoomAt(v, Math.exp(-e.deltaY * 0.002), e.clientX - rect.left, e.clientY - rect.top))
+        next = zoomAt(v, Math.exp(-e.deltaY * 0.002), px, py)
       } else {
         const dx = e.shiftKey ? e.deltaY : e.deltaX
         const dy = e.shiftKey ? 0 : e.deltaY
-        setView(panBy(v, -dx, -dy))
+        next = panBy(v, -dx, -dy)
       }
+      setView(next)
+      // grid moved under the cursor
+      const p = useEditor.getState().pattern
+      if (p) setHover(screenToCell(next, px, py, p.width, p.height))
     }
     canvas.addEventListener('wheel', onWheel, { passive: false })
     return () => canvas.removeEventListener('wheel', onWheel)
-  }, [setView])
+  }, [setView, setHover])
 
   // space held = pan mode
   useEffect(() => {
@@ -101,7 +114,22 @@ export function PatternCanvas() {
       e.currentTarget.setPointerCapture(e.pointerId)
       lastPoint.current = { x: e.clientX, y: e.clientY }
       setPanning(true)
+      return
     }
+    if ((e.button !== 0 && e.button !== 2) || !pattern || !view) return
+
+    // left = paint, right = erase
+    const p = localPoint(e)
+    const erase = e.button === 2
+    if (tool === 'fill') {
+      const cell = screenToCell(view, p.x, p.y, pattern.width, pattern.height)
+      if (cell) fillAt(cell.x, cell.y, erase)
+      return
+    }
+    const { x, y } = screenToCellRaw(view, p.x, p.y)
+    e.currentTarget.setPointerCapture(e.pointerId)
+    painting.current = true
+    beginStroke(x, y, erase)
   }
 
   function onPointerMove(e: PointerEvent<HTMLCanvasElement>) {
@@ -112,6 +140,10 @@ export function PatternCanvas() {
     }
     if (!pattern || !view) return
     const p = localPoint(e)
+    if (painting.current) {
+      const raw = screenToCellRaw(view, p.x, p.y)
+      moveStroke(raw.x, raw.y)
+    }
     const cell = screenToCell(view, p.x, p.y, pattern.width, pattern.height)
     if (cell?.x !== hover?.x || cell?.y !== hover?.y) setHover(cell)
   }
@@ -119,6 +151,10 @@ export function PatternCanvas() {
   function onPointerUp() {
     lastPoint.current = null
     setPanning(false)
+    if (painting.current) {
+      painting.current = false
+      endStroke()
+    }
   }
 
   const cursor = panning ? 'grabbing' : spaceDown ? 'grab' : 'crosshair'
@@ -133,6 +169,8 @@ export function PatternCanvas() {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        onLostPointerCapture={onPointerUp}
+        onContextMenu={(e) => e.preventDefault()}
         onPointerLeave={() => setHover(null)}
         onAuxClick={(e) => e.preventDefault()}
       />
