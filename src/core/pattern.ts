@@ -15,6 +15,8 @@ export type Pattern = {
   updatedAt: number
 }
 
+export const DEFAULT_INK = '#2f3b39'
+
 export type NewPatternInput = {
   name: string
   width: number
@@ -42,7 +44,7 @@ export function createPattern({
     width,
     height,
     cellAspect: 1,
-    palette: [background],
+    palette: [background, DEFAULT_INK],
     cells: new Uint8Array(width * height),
     updatedAt: Date.now(),
   }

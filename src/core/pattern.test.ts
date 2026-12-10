@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createPattern, getCell, setCell, validateSize, MAX_SIZE } from './pattern'
+import { createPattern, getCell, setCell, validateSize, DEFAULT_INK, MAX_SIZE } from './pattern'
 
 describe('validateSize', () => {
   it('accepts sizes in range', () => {
@@ -16,12 +16,12 @@ describe('validateSize', () => {
 })
 
 describe('createPattern', () => {
-  it('creates blank pattern with background color', () => {
+  it('creates blank pattern with background and ink colors', () => {
     const p = createPattern({ name: 'Test', width: 3, height: 2 })
     expect(p.width).toBe(3)
     expect(p.height).toBe(2)
     expect(p.cellAspect).toBe(1)
-    expect(p.palette).toEqual(['#ffffff'])
+    expect(p.palette).toEqual(['#ffffff', DEFAULT_INK])
     expect(p.cells).toHaveLength(6)
     expect([...p.cells].every((c) => c === 0)).toBe(true)
     expect(p.id).toBeTruthy()
