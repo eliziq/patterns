@@ -10,3 +10,11 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+
+.save {
+  margin-left: auto;
+}
+
+.error {
+  color: var(--danger);
+}

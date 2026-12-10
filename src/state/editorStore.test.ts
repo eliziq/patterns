@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { getCell } from '../core/pattern'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPattern, getCell } from '../core/pattern'
 import { useEditor } from './editorStore'
 
 const s = () => useEditor.getState()
@@ -20,6 +20,49 @@ describe('editorStore', () => {
     expect(s().pattern?.name).toBe('Scarf')
     expect(s().view).toBeNull()
     expect(s().color).toBe(1)
+  })
+
+  it('opens a pattern and resets editor state', () => {
+    s().newProject({ name: 'a', width: 3, height: 3 })
+    s().fillAt(0, 0)
+    s().addColor('#ff0000')
+    s().setView({ scale: 10, offsetX: 0, offsetY: 0 })
+    s().setHover({ x: 1, y: 1 })
+    s().beginStroke(0, 0)
+
+    const p = createPattern({ name: 'b', width: 4, height: 2 })
+    s().openPattern(p)
+    expect(s().pattern).toBe(p)
+    expect(s().view).toBeNull()
+    expect(s().hover).toBeNull()
+    expect(s().stroke).toBeNull()
+    expect(s().colorEditFrom).toBeNull()
+    expect(s().history.past).toHaveLength(0)
+    expect(s().color).toBe(1)
+  })
+
+  it('clamps color for a one color palette', () => {
+    s().openPattern({ ...createPattern({ name: 'c', width: 2, height: 2 }), palette: ['#fff'] })
+    expect(s().color).toBe(0)
+  })
+
+  it('closes the pattern', () => {
+    s().newProject({ name: 'a', width: 3, height: 3 })
+    s().closePattern()
+    expect(s().pattern).toBeNull()
+  })
+
+  it('renames without an undo step', () => {
+    s().newProject({ name: 'a', width: 3, height: 3 })
+    const before = s().pattern!.updatedAt
+    vi.spyOn(Date, 'now').mockReturnValue(before + 1000)
+    s().renamePattern('  Mittens ')
+    expect(s().pattern!.name).toBe('Mittens')
+    expect(s().pattern!.updatedAt).toBe(before + 1000)
+    expect(s().history.past).toHaveLength(0)
+    s().renamePattern('   ')
+    expect(s().pattern!.name).toBe('Untitled')
+    vi.restoreAllMocks()
   })
 
   it('tracks hovered cell', () => {

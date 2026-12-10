@@ -24,6 +24,10 @@ type EditorState = {
   colorEditFrom: string[] | null
 
   newProject: (input: NewPatternInput) => void
+  openPattern: (p: Pattern) => void
+  /** back to the start screen, e.g. after deleting the open project */
+  closePattern: () => void
+  renamePattern: (name: string) => void
   setView: (view: View | null) => void
   setHover: (cell: Cell | null) => void
   setTool: (tool: Tool) => void
@@ -73,16 +77,31 @@ export const useEditor = create<EditorState>()((set, get) => {
     stroke: null,
     colorEditFrom: null,
 
-    newProject: (input) =>
+    newProject: (input) => get().openPattern(createPattern(input)),
+    openPattern: (pattern) =>
       set({
-        pattern: createPattern(input),
+        pattern,
         view: null,
         hover: null,
-        color: 1,
+        color: Math.min(1, pattern.palette.length - 1),
         history: emptyHistory,
         stroke: null,
         colorEditFrom: null,
       }),
+    closePattern: () =>
+      set({
+        pattern: null,
+        view: null,
+        hover: null,
+        history: emptyHistory,
+        stroke: null,
+        colorEditFrom: null,
+      }),
+    renamePattern: (name) => {
+      const { pattern } = get()
+      if (!pattern) return
+      set({ pattern: { ...pattern, name: name.trim() || 'Untitled', updatedAt: Date.now() } })
+    },
     setView: (view) => set({ view }),
     setHover: (hover) => set({ hover }),
     setTool: (tool) => set({ tool }),
