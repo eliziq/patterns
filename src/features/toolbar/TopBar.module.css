@@ -49,3 +49,9 @@
   color: var(--muted);
   font-size: 13px;
 }
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

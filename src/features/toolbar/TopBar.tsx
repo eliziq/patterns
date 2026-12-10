@@ -1,13 +1,14 @@
-import { Redo2, Undo2, ZoomIn, ZoomOut } from 'lucide-react'
+import { Download, FolderOpen, Redo2, Undo2, ZoomIn, ZoomOut } from 'lucide-react'
 import { RULER, zoomAt } from '../../core/viewport'
 import { useEditor } from '../../state/editorStore'
+import { downloadPattern } from '../../storage/fileIO'
 import styles from './TopBar.module.css'
 
-type Props = { onNew: () => void }
+type Props = { onNew: () => void; onOpen: () => void }
 
 const ZOOM_STEP = 1.25
 
-export function TopBar({ onNew }: Props) {
+export function TopBar({ onNew, onOpen }: Props) {
   const pattern = useEditor((s) => s.pattern)
   const view = useEditor((s) => s.view)
   const setView = useEditor((s) => s.setView)
@@ -23,6 +24,20 @@ export function TopBar({ onNew }: Props) {
     <header className={styles.bar}>
       <span className={styles.logo}>Patterns</span>
       <button onClick={onNew}>New</button>
+      <button onClick={onOpen} title="Saved projects">
+        <span className={styles.label}>
+          <FolderOpen size={15} /> Open
+        </span>
+      </button>
+      <button
+        onClick={() => pattern && downloadPattern(pattern)}
+        disabled={!pattern}
+        title="Download as a file"
+      >
+        <span className={styles.label}>
+          <Download size={15} /> Export
+        </span>
+      </button>
       <span className={styles.sep} />
       <button onClick={undo} disabled={!canUndo} aria-label="Undo" title="Undo (Ctrl+Z)">
         <Undo2 size={16} />
