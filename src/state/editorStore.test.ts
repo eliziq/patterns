@@ -1,24 +1,96 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { getCell } from '../core/pattern'
 import { useEditor } from './editorStore'
 
+const s = () => useEditor.getState()
+const cell = (x: number, y: number) => getCell(s().pattern!, x, y)
+
 describe('editorStore', () => {
-  beforeEach(() => useEditor.setState(useEditor.getInitialState()))
+  beforeEach(() => {
+    useEditor.setState(useEditor.getInitialState())
+  })
 
   it('starts without a project', () => {
-    expect(useEditor.getState().pattern).toBeNull()
+    expect(s().pattern).toBeNull()
   })
 
   it('creates a project and resets view', () => {
-    useEditor.getState().setView({ scale: 10, offsetX: 0, offsetY: 0 })
-    useEditor.getState().newProject({ name: 'Scarf', width: 20, height: 10 })
-    const { pattern, view } = useEditor.getState()
-    expect(pattern?.name).toBe('Scarf')
-    expect(pattern?.width).toBe(20)
-    expect(view).toBeNull()
+    s().setView({ scale: 10, offsetX: 0, offsetY: 0 })
+    s().newProject({ name: 'Scarf', width: 20, height: 10 })
+    expect(s().pattern?.name).toBe('Scarf')
+    expect(s().view).toBeNull()
+    expect(s().color).toBe(1)
   })
 
   it('tracks hovered cell', () => {
-    useEditor.getState().setHover({ x: 1, y: 2 })
-    expect(useEditor.getState().hover).toEqual({ x: 1, y: 2 })
+    s().setHover({ x: 1, y: 2 })
+    expect(s().hover).toEqual({ x: 1, y: 2 })
+  })
+
+  describe('with a project', () => {
+    beforeEach(() => s().newProject({ name: 'x', width: 5, height: 5 }))
+
+    it('pencil stroke paints selected color as one undo step', () => {
+      s().beginStroke(0, 0)
+      s().moveStroke(3, 0)
+      s().endStroke()
+      expect(cell(3, 0)).toBe(1)
+      expect(s().history.past).toHaveLength(1)
+
+      s().undo()
+      expect(cell(0, 0)).toBe(0)
+      expect(cell(3, 0)).toBe(0)
+      s().redo()
+      expect(cell(3, 0)).toBe(1)
+    })
+
+    it('eraser and erase flag paint background', () => {
+      s().beginStroke(0, 0)
+      s().endStroke()
+      s().setTool('eraser')
+      s().beginStroke(0, 0)
+      s().endStroke()
+      expect(cell(0, 0)).toBe(0)
+
+      s().setTool('pencil')
+      s().beginStroke(1, 1)
+      s().endStroke()
+      s().beginStroke(1, 1, true)
+      s().endStroke()
+      expect(cell(1, 1)).toBe(0)
+    })
+
+    it('fill is undoable', () => {
+      s().fillAt(2, 2)
+      expect([...s().pattern!.cells].every((c) => c === 1)).toBe(true)
+      s().undo()
+      expect([...s().pattern!.cells].every((c) => c === 0)).toBe(true)
+    })
+
+    it('adds a color, selects it, and undo removes it', () => {
+      s().addColor('#ff0000')
+      expect(s().pattern!.palette).toHaveLength(3)
+      expect(s().color).toBe(2)
+      s().undo()
+      expect(s().pattern!.palette).toHaveLength(2)
+      expect(s().color).toBe(1)
+    })
+
+    it('color preview commits as one undo step', () => {
+      const original = s().pattern!.palette[1]
+      s().previewColor(1, '#111111')
+      s().previewColor(1, '#222222')
+      expect(s().history.past).toHaveLength(0)
+      s().commitColor()
+      expect(s().pattern!.palette[1]).toBe('#222222')
+      expect(s().history.past).toHaveLength(1)
+      s().undo()
+      expect(s().pattern!.palette[1]).toBe(original)
+    })
+
+    it('ignores invalid color selection', () => {
+      s().selectColor(4)
+      expect(s().color).toBe(1)
+    })
   })
 })
